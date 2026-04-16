@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#020b18">
+<title>簿記3級 学習アプリ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #020b18;
+    font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    color: #f1f5f9;
+    min-height: 100svh;
+    display: flex;
+    justify-content: center;
+  }
+  #app {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .screen { display: none; flex-direction: column; height: 100svh; }
+  .screen.active { display: flex; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+
+  /* ── HOME ── */
+  .home-header {
+    background: linear-gradient(135deg,#0d2137 0%,#0a1628 100%);
+    padding: 24px 16px 20px;
+    border-bottom: 1px solid #1e293b;
+    flex-shrink: 0;
+  }
+  .home-title-row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .home-label { color: #64748b; font-size: 11px; letter-spacing: 2px; margin-bottom: 4px; }
+  .home-title { color: #f1f5f9; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .reset-btn {
+    background: none; border: 1px solid #334155 !important;
+    border-radius: 8px; color: #64748b; font-size: 11px; padding: 4px 10px;
+  }
+  .stats-row { display: flex; gap: 10px; margin-top: 16px; }
+  .stat-box {
+    flex: 1; background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .stat-lbl { color: #64748b; font-size: 10px; }
+  .stat-val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .stat-unit { font-size: 11px; color: #64748b; margin-left: 2px; }
+
+  .home-scroll { flex: 1; overflow-y: auto; padding: 16px 16px 32px; }
+  .section-lbl { color: #64748b; font-size: 12px; margin-bottom: 12px; letter-spacing: 1px; }
+
+  .topic-card {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  }
+  .topic-card-top { display: flex; align-items: center; gap: 12px; }
+  .topic-info { flex: 1; }
+  .topic-name { color: #f1f5f9; font-weight: 700; font-size: 15px; }
+  .topic-sub { color: #64748b; font-size: 12px; margin-top: 2px; }
+  .topic-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-text {
+    flex: 1; background: #1e293b; color: #94a3b8;
+    border: 1px solid #334155 !important; border-radius: 10px;
+    padding: 8px 0; font-size: 13px;
+  }
+  .btn-quiz {
+    flex: 1; background: #16a34a; color: #fff;
+    border-radius: 10px; padding: 8px 0; font-size: 13px; font-weight: 700;
+  }
+
+  /* ── QUIZ ── */
+  .quiz-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 16px 16px 0; flex-shrink: 0;
+  }
+  .back-btn { background: none; color: #94a3b8; font-size: 22px; padding: 0 4px; }
+  .quiz-topic { flex: 1; color: #64748b; font-size: 13px; }
+  .quiz-count { color: #64748b; font-size: 13px; }
+  .progress-bar-bg {
+    height: 3px; background: #1e293b; margin: 12px 16px 0; flex-shrink: 0;
+  }
+  .progress-bar-fill { height: 100%; background: #22c55e; transition: width .3s; }
+  .quiz-scroll { flex: 1; overflow-y: auto; padding: 16px; }
+  .q-card {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 16px; padding: 18px; margin-bottom: 14px;
+  }
+  .q-type { color: #94a3b8; font-size: 12px; margin-bottom: 6px; }
+  .q-text { color: #f1f5f9; font-size: 16px; font-weight: 600; line-height: 1.6; }
+  .choice-btn {
+    width: 100%; border-radius: 12px; padding: 14px 16px;
+    font-size: 14px; text-align: left; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: background .2s, border-color .2s;
+    background: #0f172a; border: 1px solid #1e293b !important; color: #cbd5e1;
+  }
+  .choice-btn.correct { background: #14532d !important; border: 2px solid #22c55e !important; color: #86efac; }
+  .choice-btn.wrong   { background: #450a0a !important; border: 2px solid #ef4444 !important; color: #fca5a5; }
+  .choice-icon { font-size: 18px; font-weight: 900; }
+  .choice-prefix { opacity: .5; margin-right: 8px; }
+  .explanation {
+    background: #0c1a2e; border: 1px solid #1d4ed8;
+    border-radius: 14px; padding: 16px; margin-top: 4px; display: none;
+  }
+  .explanation.show { display: block; }
+  .exp-lbl { color: #60a5fa; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .exp-body { color: #bfdbfe; font-size: 13px; line-height: 1.8; white-space: pre-line; }
+  .quiz-footer { padding: 12px 16px; flex-shrink: 0; }
+  .next-btn {
+    width: 100%; background: #1d4ed8; color: #fff;
+    border-radius: 14px; padding: 14px 0; font-size: 15px; font-weight: 700;
+    display: none;
+  }
+  .next-btn.show { display: block; }
+
+  /* ── FLASH ── */
+  #flash-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    display: none; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  #flash-overlay.show { display: flex; }
+  #flash-badge {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    border-radius: 24px; padding: 28px 48px;
+    border: 3px solid #22c55e;
+  }
+  #flash-emoji { font-size: 64px; line-height: 1; }
+  #flash-text { font-size: 28px; font-weight: 900; }
+
+  /* ── TEXT ── */
+  .text-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 16px 16px 12px; border-bottom: 1px solid #1e293b; flex-shrink: 0;
+  }
+  .text-title { color: #f1f5f9; font-weight: 700; font-size: 16px; }
+  .text-scroll { flex: 1; overflow-y: auto; padding: 16px 16px 32px; }
+  .text-section {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 14px; padding: 16px; margin-bottom: 16px;
+  }
+  .text-heading { color: #22c55e; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+  .text-body { color: #cbd5e1; font-size: 13px; line-height: 1.9; white-space: pre-line; }
+
+  /* ── DIAGRAMS ── */
+  .diag { margin-top: 10px; }
+  .diag-table {
+    border: 1px solid #1e293b; border-radius: 10px; overflow: hidden;
+    width: 100%;
+  }
+  .diag-thead { background: #1e293b; display: grid; }
+  .diag-thead div, .diag-trow div {
+    padding: 6px 8px; font-size: 11px; text-align: center; color: #94a3b8; font-weight: 700;
+  }
+  .diag-trow { display: grid; border-top: 1px solid #1e293b; }
+  .diag-trow:nth-child(even) { background: #0a1628; }
+  .diag-trow:nth-child(odd) { background: #0f172a; }
+  .dr { color: #4ade80 !important; font-weight: 700; }
+  .cr { color: #f87171 !important; font-weight: 700; }
+  .bal-dr { color: #4ade80 !important; }
+  .bal-cr { color: #f87171 !important; }
+
+  .t-account { border: 1px solid #334155; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+  .t-account-head { background: #1e293b; padding: 6px; text-align: center; color: #94a3b8; font-size: 11px; letter-spacing: 1px; }
+  .t-account-body { display: flex; }
+  .t-side { flex: 1; }
+  .t-side:first-child { border-right: 2px solid #475569; }
+  .t-side-head { padding: 5px 8px; font-size: 11px; font-weight: 700; }
+  .t-side-row { display: flex; justify-content: space-between; padding: 5px 8px; border-top: 1px solid #1e293b; }
+  .t-side-row span { font-size: 11px; }
+  .t-account-foot { background: #0f172a; padding: 5px 8px; text-align: center; color: #64748b; font-size: 10px; }
+
+  .rule-grid { border-radius: 10px; overflow: hidden; border: 1px solid #1e293b; margin-top: 10px; }
+  .rule-head { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #1e293b; }
+  .rule-head div { padding: 6px 4px; text-align: center; color: #94a3b8; font-size: 11px; font-weight: 700; }
+  .rule-row { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid #1e293b; }
+  .rule-row:nth-child(odd) { background: #0a1628; }
+  .rule-row:nth-child(even) { background: #0f172a; }
+  .rule-cat { padding: 7px 6px; }
+  .rule-cat-name { color: #e2e8f0; font-size: 12px; font-weight: 700; }
+  .rule-cat-ex { color: #475569; font-size: 10px; margin-top: 2px; }
+  .rule-cell { padding: 7px 4px; text-align: center; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+  .journal-card { background: #0a1628; border: 1px solid #1e3a5f; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+  .journal-entry { padding: 10px 12px; border-top: 1px solid #1e293b; }
+  .journal-entry:first-child { border-top: none; }
+  .journal-label { color: #60a5fa; font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+  .journal-row { display: flex; align-items: center; }
+  .journal-dr { flex: 1; background: #0c2a1a; border-radius: 6px 0 0 6px; padding: 8px 10px; }
+  .journal-cr { flex: 1; background: #2a0c0c; border-radius: 0 6px 6px 0; padding: 8px 10px; }
+  .journal-slash { color: #475569; font-size: 16px; padding: 0 4px; }
+  .j-side-lbl { font-size: 10px; margin-bottom: 2px; }
+  .j-side-name { font-size: 13px; font-weight: 700; }
+  .j-side-amt { font-size: 12px; }
+
+  .pl-table { border: 1px solid #1e293b; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+  .pl-head { background: #1e293b; padding: 6px 12px; color: #94a3b8; font-size: 11px; font-weight: 700; }
+  .pl-row { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #0f172a; }
+  .pl-row span { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+  .bs-wrap { border: 1px solid #1e293b; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+  .bs-head { background: #1e293b; padding: 6px 12px; color: #94a3b8; font-size: 11px; font-weight: 700; }
+  .bs-body { display: flex; min-height: 180px; }
+  .bs-side { flex: 1; padding: 8px; }
+  .bs-side:first-child { border-right: 2px solid #334155; }
+  .bs-side-head { padding: 5px 8px; font-size: 11px; font-weight: 700; }
+  .bs-block { border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
+  .bs-block-title { font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+  .bs-item { color: #94a3b8; font-size: 11px; padding-left: 8px; }
+  .bs-foot { background: #0f172a; padding: 5px 8px; text-align: center; color: #64748b; font-size: 10px; }
+
+  .flow-steps { margin-top: 10px; }
+  .flow-step { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .flow-step-box { flex: 1; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; }
+  .flow-step-icon { font-size: 20px; }
+  .flow-step-lbl { font-size: 11px; font-weight: 700; }
+  .flow-step-desc { font-size: 11px; color: #94a3b8; }
+  .flow-arrow { color: #475569; font-size: 18px; }
+  .flow-note { margin-top: 8px; background: #0f172a; border-radius: 8px; padding: 8px 12px; border: 1px solid #1e293b; }
+  .flow-note-title { font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+  .flow-note-body { color: #cbd5e1; font-size: 12px; }
+  .flow-note-sub { color: #64748b; font-size: 10px; margin-top: 4px; }
+
+  .chobo-map { margin-top: 10px; }
+  .chobo-section-lbl { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .chobo-main-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .chobo-main-box { flex: 1; border-radius: 8px; padding: 8px 10px; }
+  .chobo-main-name { font-size: 13px; font-weight: 700; }
+  .chobo-main-desc { color: #94a3b8; font-size: 11px; margin-top: 3px; }
+  .chobo-sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .chobo-sub-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; }
+  .chobo-sub-name { color: #60a5fa; font-size: 12px; font-weight: 700; }
+  .chobo-sub-desc { color: #64748b; font-size: 10px; margin-top: 2px; }
+
+  .seisan-flow { margin-top: 10px; }
+  .seisan-cols { display: flex; align-items: center; gap: 0; }
+  .seisan-col { flex: 1; display: flex; align-items: center; }
+  .seisan-col-box { flex: 1; border-radius: 8px; padding: 8px 4px; text-align: center; }
+  .seisan-col-lbl { font-size: 11px; font-weight: 700; line-height: 1.4; }
+  .seisan-arrow { color: #475569; font-size: 16px; padding: 0 2px; }
+  .seisan-note { margin-top: 10px; background: #0f172a; border-radius: 8px; padding: 10px 12px; border: 1px solid #1e293b; }
+  .seisan-note-title { color: #7c3aed; font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+  .seisan-note-item { margin-bottom: 4px; font-size: 11px; }
+  .seisan-note-key { color: #a78bfa; font-weight: 700; }
+  .seisan-note-val { color: #cbd5e1; }
+
+  .fifo-note { color: #94a3b8; font-size: 11px; margin-bottom: 6px; }
+
+  .ring-svg { flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══ HOME ══════════════════════════════ -->
+  <div id="screen-home" class="screen active">
+    <div class="home-header">
+      <div class="home-title-row">
+        <div>
+          <div class="home-label">STUDY APP</div>
+          <div class="home-title">簿記 3 級</div>
+        </div>
+        <button class="reset-btn" onclick="confirmReset()">リセット</button>
+      </div>
+      <div class="stats-row" id="stats-row"></div>
+    </div>
+    <div class="home-scroll">
+      <div class="section-lbl">TOPICS</div>
+      <div id="topic-list"></div>
+    </div>
+  </div>
+
+  <!-- ══ QUIZ ══════════════════════════════ -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-header">
+      <button class="back-btn" onclick="goHome()">←</button>
+      <div class="quiz-topic" id="quiz-topic-lbl"></div>
+      <div class="quiz-count" id="quiz-count"></div>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="quiz-progress"></div></div>
+    <div class="quiz-scroll" id="quiz-scroll">
+      <div class="q-card">
+        <div class="q-type" id="q-type"></div>
+        <div class="q-text" id="q-text"></div>
+      </div>
+      <div id="choices"></div>
+      <div class="explanation" id="explanation">
+        <div class="exp-lbl">📝 解説</div>
+        <div class="exp-body" id="exp-body"></div>
+      </div>
+    </div>
+    <div class="quiz-footer">
+      <button class="next-btn" id="next-btn" onclick="nextQuestion()">次の問題へ →</button>
+    </div>
+  </div>
+
+  <!-- ══ TEXT ══════════════════════════════ -->
+  <div id="screen-text" class="screen">
+    <div class="text-header">
+      <button class="back-btn" onclick="goHome()">←</button>
+      <div class="text-title" id="text-title"></div>
+    </div>
+    <div class="text-scroll" id="text-scroll"></div>
+  </div>
+
+  <!-- ══ FLASH ══════════════════════════════ -->
+  <div id="flash-overlay">
+    <div id="flash-badge">
+      <div id="flash-emoji"></div>
+      <div id="flash-text"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════
+const TOPICS = [
+  { id:"shiwake", label:"仕訳・勘定科目" },
+  { id:"sansho",  label:"試算表・精算表" },
+  { id:"zaimu",   label:"財務諸表" },
+  { id:"chobo",   label:"帳簿の種類・記帳" },
+];
+
+const QUESTIONS = [
+  {id:1,topic:"shiwake",type:"quiz",q:"商品¥50,000を現金で仕入れた。借方科目は？",choices:["仕入","売上","現金","買掛金"],answer:0,explanation:"商品の仕入れは「仕入（費用）」の増加。貸方は支払った「現金」の減少。\n仕訳: 仕入 50,000 / 現金 50,000"},
+  {id:2,topic:"shiwake",type:"quiz",q:"売掛金¥30,000を現金で回収した。貸方科目は？",choices:["売上","売掛金","現金","受取手形"],answer:1,explanation:"売掛金（資産）の回収は売掛金の減少（貸方）。\n仕訳: 現金 30,000 / 売掛金 30,000"},
+  {id:3,topic:"shiwake",type:"quiz",q:"給料¥200,000を普通預金から支払った。借方科目は？",choices:["普通預金","給料","未払給料","現金"],answer:1,explanation:"給料（費用）の発生は借方に記入。\n仕訳: 給料 200,000 / 普通預金 200,000"},
+  {id:4,topic:"shiwake",type:"quiz",q:"備品¥100,000を掛けで購入した。貸方科目は？",choices:["備品","買掛金","未払金","現金"],answer:2,explanation:"商品以外の掛け購入は「未払金」。買掛金は商品の掛け仕入れに使用。\n仕訳: 備品 100,000 / 未払金 100,000"},
+  {id:5,topic:"shiwake",type:"quiz",q:"資本金に属する勘定科目はどれか？",choices:["借入金","資本金","売掛金","前払金"],answer:1,explanation:"資本金は純資産（資本）の勘定科目。借入金は負債、売掛金・前払金は資産。"},
+  {id:6,topic:"shiwake",type:"tf",q:"買掛金は負債の勘定科目である。",choices:["○ 正しい","× 誤り"],answer:0,explanation:"買掛金は商品を掛けで仕入れた際に発生する債務で、負債に分類されます。"},
+  {id:7,topic:"shiwake",type:"tf",q:"売上は資産の勘定科目である。",choices:["○ 正しい","× 誤り"],answer:1,explanation:"売上は「収益」の勘定科目です。資産ではありません。"},
+  {id:8,topic:"shiwake",type:"quiz",q:"手形を振り出して¥80,000の借入をした。貸方科目は？",choices:["支払手形","受取手形","借入金","約束手形"],answer:0,explanation:"約束手形を振り出した場合は「支払手形（負債）」が増加（貸方）。\n仕訳: 現金 80,000 / 支払手形 80,000"},
+  {id:9,topic:"sansho",type:"quiz",q:"合計試算表で借方合計と貸方合計が一致しない原因は？",choices:["仕訳の転記漏れ","元帳残高の集計ミス","a or b どちらも該当","どちらも該当しない"],answer:2,explanation:"合計試算表の不一致の主因は①転記漏れ②転記額の誤り③加算ミスなど複数あり、aもbも原因になりえます。"},
+  {id:10,topic:"sansho",type:"tf",q:"残高試算表では、資産・費用は借方残高になる。",choices:["○ 正しい","× 誤り"],answer:0,explanation:"資産と費用の正常残高は借方。負債・資本・収益は貸方残高です。"},
+  {id:11,topic:"sansho",type:"quiz",q:"精算表の「修正記入」欄は何の記入に使うか？",choices:["残高試算表の作成","決算整理仕訳の記入","損益計算書の作成","元帳の残高確認"],answer:1,explanation:"精算表の修正記入欄には、減価償却・前払費用・未払費用などの決算整理仕訳を記入します。"},
+  {id:12,topic:"sansho",type:"quiz",q:"精算表で「繰越商品」の修正記入はどのように行うか？",choices:["期首残高を貸方に、期末残高を借方に記入","期首残高を借方に、期末残高を貸方に記入","変動額のみ記入","修正記入は不要"],answer:0,explanation:"売上原価の計算では期首商品を仕入へ振替（仕入 借方）、期末商品を繰越商品へ（繰越商品 借方）。精算表上では期首繰越商品を貸方、期末を借方に記入します。"},
+  {id:13,topic:"zaimu",type:"quiz",q:"損益計算書に記載されないものはどれか？",choices:["売上高","給料","現金","減価償却費"],answer:2,explanation:"現金は貸借対照表の資産に計上。損益計算書は収益・費用（期間の損益）を表す書類です。"},
+  {id:14,topic:"zaimu",type:"tf",q:"貸借対照表は特定時点の財政状態を示す書類である。",choices:["○ 正しい","× 誤り"],answer:0,explanation:"貸借対照表（B/S）は決算日時点の資産・負債・純資産を示します。損益計算書（P/L）は期間の損益です。"},
+  {id:15,topic:"zaimu",type:"quiz",q:"当期純利益の計算式は？",choices:["売上高 - 売上原価","収益合計 - 費用合計","総資産 - 総負債","売上高 - 費用合計"],answer:1,explanation:"当期純利益 ＝ 収益合計 − 費用合計。売上総利益（売上高−売上原価）と混同しないよう注意。"},
+  {id:16,topic:"zaimu",type:"quiz",q:"貸借対照表の等式として正しいものは？",choices:["資産 = 負債","資産 = 負債 + 純資産","純資産 = 資産 + 負債","負債 = 資産 - 収益"],answer:1,explanation:"貸借対照表の基本等式：資産 ＝ 負債 ＋ 純資産（資本）"},
+  {id:17,topic:"chobo",type:"quiz",q:"主要簿に該当するものはどれか？",choices:["売掛金元帳","仕訳帳","商品有高帳","小口現金出納帳"],answer:1,explanation:"主要簿は「仕訳帳」と「総勘定元帳」の2つ。その他は補助簿です。"},
+  {id:18,topic:"chobo",type:"tf",q:"現金出納帳は補助簿である。",choices:["○ 正しい","× 誤り"],answer:0,explanation:"現金出納帳は現金の入出金を記録する補助簿です。主要簿は仕訳帳と総勘定元帳のみ。"},
+  {id:19,topic:"chobo",type:"quiz",q:"小口現金出納帳を使う制度はどれか？",choices:["定額資金前渡制度（インプレスト制度）","当座借越制度","手形割引制度","分記法"],answer:0,explanation:"小口現金は「定額資金前渡制度（インプレスト制度）」を採用。月末に使用額を補給して一定額に保ちます。"},
+  {id:20,topic:"chobo",type:"quiz",q:"売掛金元帳（得意先元帳）に記録するのは？",choices:["商品の売買","得意先ごとの売掛金の増減","仕入先ごとの買掛金","現金の入出金"],answer:1,explanation:"売掛金元帳は得意先ごとの売掛金の増減・残高を管理する補助簿です。"},
+];
+
+// ══════════════════════════════════════════
+//  TEXT CONTENT (HTML strings for diagrams)
+// ══════════════════════════════════════════
+function buildTextSections(topicId) {
+  if (topicId === "shiwake") return [
+    { heading:"① 仕訳の基本ルール", body:"仕訳とは、すべての取引を「借方（左）」と「貸方（右）」に分けて記録する作業です。借方と貸方の合計は必ず一致します。", diagram: ruleGrid() },
+    { heading:"② T字勘定（元帳）", body:"元帳では勘定科目ごとにT字型で記録します。資産・費用は左（借方）残高、負債・純資産・収益は右（貸方）残高になります。", diagram: tAccount() },
+    { heading:"③ 主要な勘定科目", body:`【資産】現金・普通預金・当座預金・売掛金・受取手形・繰越商品・前払費用・備品・建物・土地\n【負債】買掛金・支払手形・借入金・未払金・前受金・未払費用\n【純資産】資本金・繰越利益剰余金\n【収益】売上・受取利息・受取手数料\n【費用】仕入・給料・水道光熱費・消耗品費・減価償却費・支払利息\n\n⚠️ 買掛金（商品の掛け仕入）と未払金（商品以外の掛け購入）を混同しないこと！` },
+    { heading:"④ よく出る仕訳パターン", body:"頻出パターンを仕訳カードで確認しましょう。", diagram: journalCard([
+      {label:"現金で商品を仕入",dr:"仕入",drAmt:"50,000",cr:"現金",crAmt:"50,000"},
+      {label:"商品を掛けで売上",dr:"売掛金",drAmt:"80,000",cr:"売上",crAmt:"80,000"},
+      {label:"備品を掛けで購入",dr:"備品",drAmt:"100,000",cr:"未払金",crAmt:"100,000"},
+      {label:"給料を預金で支払",dr:"給料",drAmt:"200,000",cr:"普通預金",crAmt:"200,000"},
+    ])},
+  ];
+  if (topicId === "sansho") return [
+    { heading:"① 試算表とは", body:"試算表は、元帳への転記が正しく行われたかを確認するための一覧表です。借方合計と貸方合計が必ず一致します。\n\n【3種類】\n・合計試算表：各勘定の借方・貸方合計を集計\n・残高試算表：各勘定の残高（差額）を集計\n・合計残高試算表：上記2つを合わせたもの", diagram: sansanTable() },
+    { heading:"② 精算表（8桁）の流れ", body:"精算表は決算整理を経て財務諸表を作成するための作業表です。列は①残高試算表②修正記入③損益計算書④貸借対照表の8桁（各2列）で構成されます。", diagram: seisanFlow() },
+    { heading:"③ 売上原価の計算（三分法）", body:"三分法では期中に「仕入」勘定を使うため、決算で売上原価を計算する修正仕訳が必要です。\n\n売上原価 ＝ 期首商品 ＋ 当期仕入 − 期末商品\n\n【修正仕訳①】仕入 ✕✕ / 繰越商品 ✕✕（期首在庫を仕入へ）\n【修正仕訳②】繰越商品 ✕✕ / 仕入 ✕✕（期末在庫を繰越へ）" },
+    { heading:"④ 減価償却", body:"固定資産（備品・建物等）は毎期使用分を費用として計上します。\n\n【定額法】年間償却額 ＝ 取得原価 ÷ 耐用年数\n\n【仕訳】減価償却費 ✕✕ / 減価償却累計額 ✕✕\n\n貸借対照表では「取得原価 − 減価償却累計額」が帳簿価額として表示されます。" },
+  ];
+  if (topicId === "zaimu") return [
+    { heading:"① 損益計算書（P/L）", body:"一定期間の経営成績（もうけ）を示す書類。「いくら稼いで、いくら使ったか」を段階的に示します。", diagram: plDiagram() },
+    { heading:"② 貸借対照表（B/S）", body:"決算日時点の財政状態（財産の状況）を示す書類。左右が必ず一致するため「バランスシート」とも呼ばれます。", diagram: bsDiagram() },
+    { heading:"③ P/LとB/Sのつながり", body:"P/L（損益計算書）で計算された「当期純利益」は、B/S（貸借対照表）の純資産の「繰越利益剰余金」に加算されます。\n\n当期純利益 → 繰越利益剰余金へ振替\n【仕訳】損益 ✕✕ / 繰越利益剰余金 ✕✕\n\nこれにより2つの財務諸表はつながっています。" },
+    { heading:"④ よく混同される点", body:"❌ 「売上高＝利益」ではない\n✅ 利益は収益から費用を引いた残り\n\n❌ 「資産が大きい＝健全」ではない\n✅ 負債が多ければ純資産は小さくなる\n\n❌ 現金は損益計算書には登場しない\n✅ 現金はB/Sの流動資産に記載" },
+  ];
+  if (topicId === "chobo") return [
+    { heading:"① 帳簿体系（主要簿と補助簿）", body:"帳簿は「主要簿（必須）」と「補助簿（任意）」に分類されます。主要簿は仕訳帳と総勘定元帳の2つのみです。", diagram: choboMap() },
+    { heading:"② 小口現金（インプレスト制度）", body:"日常の少額支払いを担当する用度係に一定額を前渡しし、定期的に補給して常に同額を保つ制度です。", diagram: imprestFlow() },
+    { heading:"③ 商品有高帳と払出単価の計算", body:"商品有高帳は商品の入出庫数量・単価・金額を記録します。\n\n・先入先出法：先に仕入れたものを先に払い出す（古い単価から使用）\n・移動平均法：仕入れのたびに残高の平均単価を再計算", diagram: fifoDiagram() },
+    { heading:"④ 仕訳帳から元帳への転記", body:"仕訳帳に記帳した内容を、各勘定科目ごとに総勘定元帳へ転記する流れです。\n\n仕訳帳（発生順） → 総勘定元帳（科目別）\n\n転記の確認として「試算表」を作成し、借方合計＝貸方合計であることを確かめます。転記漏れや金額ミスはこの段階で発見できます。" },
+  ];
+  return [];
+}
+
+// ── Diagram builders ────────────────────
+function ruleGrid() {
+  const rows = [
+    {cat:"資産",ex:"現金・売掛金・備品",inc:"借方 ＋",dec:"貸方 −",incC:"#4ade80",decC:"#f87171"},
+    {cat:"負債",ex:"買掛金・借入金",inc:"貸方 ＋",dec:"借方 −",incC:"#f87171",decC:"#4ade80"},
+    {cat:"純資産",ex:"資本金",inc:"貸方 ＋",dec:"借方 −",incC:"#f87171",decC:"#4ade80"},
+    {cat:"収益",ex:"売上・受取利息",inc:"貸方 ＋",dec:"借方 −",incC:"#f87171",decC:"#4ade80"},
+    {cat:"費用",ex:"仕入・給料",inc:"借方 ＋",dec:"貸方 −",incC:"#4ade80",decC:"#f87171"},
+  ];
+  return `<div class="rule-grid diag">
+    <div class="rule-head"><div>勘定種類</div><div>増加</div><div>減少</div></div>
+    ${rows.map(r=>`<div class="rule-row">
+      <div class="rule-cat"><div class="rule-cat-name">${r.cat}</div><div class="rule-cat-ex">${r.ex}</div></div>
+      <div class="rule-cell" style="color:${r.incC}">${r.inc}</div>
+      <div class="rule-cell" style="color:${r.decC}">${r.dec}</div>
+    </div>`).join("")}
+  </div>`;
+}
+
+function tAccount() {
+  return `<div class="t-account diag">
+    <div class="t-account-head">T字勘定（例：現金）</div>
+    <div class="t-account-body">
+      <div class="t-side">
+        <div class="t-side-head" style="background:#0c2a1a;color:#4ade80">借方（左）</div>
+        ${[["前期繰越","150,000"],["売掛金回収","30,000"],["借入金","50,000"]].map(([l,a])=>`
+          <div class="t-side-row"><span style="color:#94a3b8">${l}</span><span style="color:#f1f5f9">${a}</span></div>`).join("")}
+      </div>
+      <div class="t-side">
+        <div class="t-side-head" style="background:#2a0c0c;color:#f87171">貸方（右）</div>
+        ${[["仕入支払","50,000"],["給料支払","80,000"],["次期繰越","100,000"]].map(([l,a])=>`
+          <div class="t-side-row"><span style="color:#94a3b8">${l}</span><span style="color:#f1f5f9">${a}</span></div>`).join("")}
+      </div>
+    </div>
+    <div class="t-account-foot">借方合計 230,000 ＝ 貸方合計 230,000</div>
+  </div>`;
+}
+
+function journalCard(entries) {
+  return `<div class="journal-card diag">
+    ${entries.map(e=>`<div class="journal-entry">
+      <div class="journal-label">例）${e.label}</div>
+      <div class="journal-row">
+        <div class="journal-dr">
+          <div class="j-side-lbl" style="color:#4ade80">借方</div>
+          <div class="j-side-name" style="color:#86efac">${e.dr}</div>
+          <div class="j-side-amt" style="color:#4ade80">${e.drAmt}</div>
+        </div>
+        <div class="journal-slash">/</div>
+        <div class="journal-cr">
+          <div class="j-side-lbl" style="color:#f87171">貸方</div>
+          <div class="j-side-name" style="color:#fca5a5">${e.cr}</div>
+          <div class="j-side-amt" style="color:#f87171">${e.crAmt}</div>
+        </div>
+      </div>
+    </div>`).join("")}
+  </div>`;
+}
+
+function sansanTable() {
+  const items = [
+    {name:"現金",dr:"230,000",cr:"130,000",bal:"100,000",bs:"借"},
+    {name:"売掛金",dr:"80,000",cr:"30,000",bal:"50,000",bs:"借"},
+    {name:"買掛金",dr:"20,000",cr:"60,000",bal:"40,000",bs:"貸"},
+    {name:"売上",dr:"0",cr:"200,000",bal:"200,000",bs:"貸"},
+    {name:"仕入",dr:"150,000",cr:"0",bal:"150,000",bs:"借"},
+  ];
+  return `<div class="diag-table diag">
+    <div class="diag-thead" style="grid-template-columns:1.2fr 1fr 1fr 1fr">
+      <div>勘定科目</div><div>借方</div><div>貸方</div><div>残高</div>
+    </div>
+    ${items.map((r,i)=>`<div class="diag-trow" style="grid-template-columns:1.2fr 1fr 1fr 1fr">
+      <div style="color:#e2e8f0;font-size:12px;padding:7px 8px">${r.name}</div>
+      <div class="dr" style="text-align:right;padding:7px 8px">${r.dr}</div>
+      <div class="cr" style="text-align:right;padding:7px 8px">${r.cr}</div>
+      <div class="${r.bs==='借'?'bal-dr':'bal-cr'}" style="text-align:right;padding:7px 8px;font-size:12px">${r.bal}<span style="font-size:9px;margin-left:2px">(${r.bs})</span></div>
+    </div>`).join("")}
+  </div>`;
+}
+
+function seisanFlow() {
+  const cols = [
+    {lbl:"残高試算表",c:"#1d4ed8"},
+    {lbl:"修正記入",c:"#7c3aed"},
+    {lbl:"損益計算書",c:"#dc2626"},
+    {lbl:"貸借対照表",c:"#059669"},
+  ];
+  return `<div class="seisan-flow diag">
+    <div class="seisan-cols">
+      ${cols.map((c,i)=>`
+        <div class="seisan-col">
+          <div class="seisan-col-box" style="background:${c.c}22;border:1px solid ${c.c}55">
+            <div class="seisan-col-lbl" style="color:${c.c}">${c.lbl}</div>
+          </div>
+          ${i<3?`<div class="seisan-arrow">→</div>`:""}
+        </div>`).join("")}
+    </div>
+    <div class="seisan-note">
+      <div class="seisan-note-title">修正記入の主な内容</div>
+      ${[
+        ["売上原価","仕入/繰越商品（期首）　繰越商品/仕入（期末）"],
+        ["減価償却","減価償却費 / 減価償却累計額"],
+        ["前払費用","前払費用 / 支払○○"],
+        ["未払費用","○○費 / 未払○○"],
+        ["貸倒引当金","貸倒引当金繰入 / 貸倒引当金"],
+      ].map(([k,v])=>`<div class="seisan-note-item"><span class="seisan-note-key">・${k}：</span><span class="seisan-note-val">${v}</span></div>`).join("")}
+    </div>
+  </div>`;
+}
+
+function plDiagram() {
+  const rows = [
+    {lbl:"売上高",val:"500,000",indent:0,color:"#f1f5f9",bg:"#0f172a",bold:false},
+    {lbl:"－ 売上原価",val:"300,000",indent:1,color:"#f87171",bg:"#0a1628",bold:false},
+    {lbl:"＝ 売上総利益",val:"200,000",indent:0,color:"#4ade80",bg:"#0c2a1a",bold:true},
+    {lbl:"－ 販管費",val:"80,000",indent:1,color:"#f87171",bg:"#0a1628",bold:false},
+    {lbl:"＝ 営業利益",val:"120,000",indent:0,color:"#4ade80",bg:"#0c2a1a",bold:true},
+    {lbl:"± 営業外損益",val:"△5,000",indent:1,color:"#fbbf24",bg:"#0a1628",bold:false},
+    {lbl:"＝ 経常利益",val:"115,000",indent:0,color:"#4ade80",bg:"#0c2a1a",bold:true},
+    {lbl:"± 特別損益",val:"0",indent:1,color:"#fbbf24",bg:"#0a1628",bold:false},
+    {lbl:"＝ 税引前純利益",val:"115,000",indent:0,color:"#4ade80",bg:"#0c2a1a",bold:true},
+    {lbl:"－ 法人税等",val:"35,000",indent:1,color:"#f87171",bg:"#0a1628",bold:false},
+    {lbl:"＝ 当期純利益",val:"80,000",indent:0,color:"#34d399",bg:"#052e16",bold:true},
+  ];
+  return `<div class="pl-table diag">
+    <div class="pl-head">損益計算書（P/L）構造</div>
+    ${rows.map(r=>`<div class="pl-row" style="background:${r.bg};padding:6px ${12+r.indent*12}px 6px 12px">
+      <span style="color:${r.color};font-weight:${r.bold?700:400}">${r.lbl}</span>
+      <span style="color:${r.color};font-weight:${r.bold?700:400}">${r.val}</span>
+    </div>`).join("")}
+  </div>`;
+}
+
+function bsDiagram() {
+  return `<div class="bs-wrap diag">
+    <div class="bs-head">貸借対照表（B/S）構造</div>
+    <div class="bs-body">
+      <div class="bs-side">
+        <div class="bs-side-head" style="background:#0c2a1a;color:#4ade80">資産の部</div>
+        <div class="bs-block" style="background:#0a1f3a">
+          <div class="bs-block-title" style="color:#60a5fa">流動資産</div>
+          ${["現金・預金","売掛金","受取手形","繰越商品","前払費用"].map(i=>`<div class="bs-item">・${i}</div>`).join("")}
+        </div>
+        <div class="bs-block" style="background:#1a0a3a">
+          <div class="bs-block-title" style="color:#a78bfa">固定資産</div>
+          ${["建物・備品","土地","減価償却累計額(△)"].map(i=>`<div class="bs-item">・${i}</div>`).join("")}
+        </div>
+      </div>
+      <div class="bs-side">
+        <div class="bs-side-head" style="background:#2a0c0c;color:#f87171">負債・純資産の部</div>
+        <div class="bs-block" style="background:#2a1a0a">
+          <div class="bs-block-title" style="color:#fb923c">流動負債</div>
+          ${["買掛金","支払手形","未払金","前受金"].map(i=>`<div class="bs-item">・${i}</div>`).join("")}
+        </div>
+        <div class="bs-block" style="background:#0c2a2a">
+          <div class="bs-block-title" style="color:#2dd4bf">固定負債</div>
+          <div class="bs-item">・長期借入金</div>
+        </div>
+        <div class="bs-block" style="background:#052e16">
+          <div class="bs-block-title" style="color:#34d399">純資産の部</div>
+          ${["資本金","繰越利益剰余金"].map(i=>`<div class="bs-item">・${i}</div>`).join("")}
+        </div>
+      </div>
+    </div>
+    <div class="bs-foot">資産合計 ＝ 負債合計 ＋ 純資産合計（必ず一致）</div>
+  </div>`;
+}
+
+function choboMap() {
+  return `<div class="chobo-map diag">
+    <div class="chobo-section-lbl" style="color:#fbbf24">📚 主要簿（すべての取引に必須）</div>
+    <div class="chobo-main-row">
+      ${[{name:"仕訳帳",desc:"取引を発生順に仕訳して記録",c:"#1d4ed8"},{name:"総勘定元帳",desc:"勘定科目ごとにT字で集計",c:"#7c3aed"}]
+        .map(b=>`<div class="chobo-main-box" style="background:${b.c}22;border:1px solid ${b.c}55">
+          <div class="chobo-main-name" style="color:${b.c}">${b.name}</div>
+          <div class="chobo-main-desc">${b.desc}</div>
+        </div>`).join("")}
+    </div>
+    <div class="chobo-section-lbl" style="color:#60a5fa;margin-top:8px">📋 補助簿（必要に応じて使用）</div>
+    <div class="chobo-sub-grid">
+      ${[
+        {name:"現金出納帳",desc:"現金の入出金を記録"},
+        {name:"当座預金出納帳",desc:"当座預金の入出金を記録"},
+        {name:"売掛金元帳",desc:"得意先ごとの売掛金管理"},
+        {name:"買掛金元帳",desc:"仕入先ごとの買掛金管理"},
+        {name:"商品有高帳",desc:"商品の受払・残高を記録"},
+        {name:"小口現金出納帳",desc:"少額現金の入出金記録"},
+      ].map(b=>`<div class="chobo-sub-box"><div class="chobo-sub-name">${b.name}</div><div class="chobo-sub-desc">${b.desc}</div></div>`).join("")}
+    </div>
+  </div>`;
+}
+
+function imprestFlow() {
+  const steps = [
+    {icon:"🏦",label:"会計係",action:"前渡し（定額）",c:"#1d4ed8"},
+    {icon:"👤",label:"用度係",action:"少額支払い・記帳",c:"#7c3aed"},
+    {icon:"📋",label:"報告",action:"使用内訳を報告",c:"#0891b2"},
+    {icon:"🏦",label:"会計係",action:"使用額を補給",c:"#059669"},
+  ];
+  return `<div class="flow-steps diag">
+    ${steps.map((s,i)=>`
+      <div class="flow-step">
+        <div class="flow-step-box" style="background:${s.c}22;border:1px solid ${s.c}55">
+          <span class="flow-step-icon">${s.icon}</span>
+          <div>
+            <div class="flow-step-lbl" style="color:${s.c}">${s.label}</div>
+            <div class="flow-step-desc">${s.action}</div>
+          </div>
+        </div>
+        ${i<steps.length-1?`<div class="flow-arrow">↓</div>`:""}
+      </div>`).join("")}
+    <div class="flow-note">
+      <div class="flow-note-title" style="color:#fbbf24">💡 補給時の仕訳（会計係）</div>
+      <div class="flow-note-body">消耗品費 ✕✕ / 現金 ✕✕<br>通信費　 ✕✕ /</div>
+      <div class="flow-note-sub">※各費用に分けて記帳する</div>
+    </div>
+  </div>`;
+}
+
+function fifoDiagram() {
+  const rows = [
+    {label:"仕入①",recv:"@100×10=1,000",pay:"",bal:"@100×10"},
+    {label:"仕入②",recv:"@110×5=550",pay:"",bal:"@100×10\n@110×5"},
+    {label:"払出",recv:"",pay:"@100×8=800\n(先入先出)",bal:"@100×2\n@110×5"},
+  ];
+  return `<div class="diag">
+    <div class="fifo-note">例）@100で10個仕入 → @110で5個仕入 → 8個払出（先入先出法）</div>
+    <div class="diag-table">
+      <div class="diag-thead" style="grid-template-columns:1fr 1.5fr 1.5fr 1.5fr">
+        <div></div><div>受入</div><div>払出</div><div>残高</div>
+      </div>
+      ${rows.map((r,i)=>`<div class="diag-trow" style="grid-template-columns:1fr 1.5fr 1.5fr 1.5fr">
+        <div style="color:#e2e8f0;font-size:11px;padding:7px 8px">${r.label}</div>
+        <div style="color:#4ade80;font-size:10px;text-align:center;white-space:pre-line;padding:7px 4px">${r.recv||"-"}</div>
+        <div style="color:#f87171;font-size:10px;text-align:center;white-space:pre-line;padding:7px 4px">${r.pay||"-"}</div>
+        <div style="color:#fbbf24;font-size:10px;text-align:center;white-space:pre-line;padding:7px 4px">${r.bal}</div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+//  STORAGE (localStorage)
+// ══════════════════════════════════════════
+const STORAGE_KEY = "boki3_progress";
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; }
+}
+function saveProgress(p) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch {}
+}
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let progress = loadProgress();
+let currentTopicId = null;
+let quizQuestions = [];
+let quizIdx = 0;
+let quizSelected = null;
+
+// ══════════════════════════════════════════
+//  SCREEN NAVIGATION
+// ══════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("screen-" + id).classList.add("active");
+  window.scrollTo(0,0);
+}
+
+function goHome() {
+  renderHome();
+  showScreen("home");
+}
+
+// ══════════════════════════════════════════
+//  PROGRESS RING SVG
+// ══════════════════════════════════════════
+function ringsvg(correct, total, size=64) {
+  const r=24, c=2*Math.PI*r;
+  const pct = total===0 ? 0 : correct/total;
+  const pctTxt = total===0 ? "-" : Math.round(pct*100)+"%";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" class="ring-svg">
+    <circle cx="32" cy="32" r="${r}" fill="none" stroke="#1e293b" stroke-width="6"/>
+    <circle cx="32" cy="32" r="${r}" fill="none" stroke="#22c55e" stroke-width="6"
+      stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct)}"
+      stroke-linecap="round" style="transform:rotate(-90deg);transform-origin:50% 50%"/>
+    <text x="32" y="37" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="700">${pctTxt}</text>
+  </svg>`;
+}
+
+// ══════════════════════════════════════════
+//  HOME
+// ══════════════════════════════════════════
+function renderHome() {
+  const total = QUESTIONS.length;
+  const answered = QUESTIONS.filter(q => progress[q.id] !== undefined).length;
+  const correct = QUESTIONS.filter(q => progress[q.id] === true).length;
+  const rate = answered ? Math.round(correct/answered*100) : 0;
+
+  document.getElementById("stats-row").innerHTML = `
+    <div class="stat-box">
+      <div class="stat-lbl">回答済</div>
+      <div class="stat-val" style="color:#60a5fa">${answered}<span class="stat-unit">/ ${total}</span></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-lbl">正解数</div>
+      <div class="stat-val" style="color:#22c55e">${correct}<span class="stat-unit">問</span></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-lbl">正答率</div>
+      <div class="stat-val" style="color:#f59e0b">${rate}<span class="stat-unit">%</span></div>
+    </div>`;
+
+  document.getElementById("topic-list").innerHTML = TOPICS.map(t => {
+    const qs = QUESTIONS.filter(q => q.topic === t.id);
+    const ans = qs.filter(q => progress[q.id] !== undefined).length;
+    const cor = qs.filter(q => progress[q.id] === true).length;
+    return `<div class="topic-card">
+      <div class="topic-card-top">
+        ${ringsvg(cor, ans)}
+        <div class="topic-info">
+          <div class="topic-name">${t.label}</div>
+          <div class="topic-sub">${ans}/${qs.length} 問回答 · 正解 ${cor} 問</div>
+        </div>
+      </div>
+      <div class="topic-btns">
+        <button class="btn-text" onclick="startText('${t.id}')">📖 テキスト</button>
+        <button class="btn-quiz" onclick="startQuiz('${t.id}')">✏️ 演習</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function confirmReset() {
+  if (!confirm("全進捗をリセットしますか？")) return;
+  progress = {};
+  saveProgress(progress);
+  renderHome();
+}
+
+// ══════════════════════════════════════════
+//  QUIZ
+// ══════════════════════════════════════════
+function startQuiz(topicId) {
+  currentTopicId = topicId;
+  quizQuestions = QUESTIONS.filter(q => q.topic === topicId);
+  quizIdx = 0;
+  quizSelected = null;
+  renderQuiz();
+  showScreen("quiz");
+}
+
+function renderQuiz() {
+  const q = quizQuestions[quizIdx];
+  const total = quizQuestions.length;
+
+  document.getElementById("quiz-topic-lbl").textContent = TOPICS.find(t=>t.id===currentTopicId)?.label;
+  document.getElementById("quiz-count").textContent = `${quizIdx+1} / ${total}`;
+  document.getElementById("quiz-progress").style.width = `${((quizIdx+1)/total)*100}%`;
+  document.getElementById("q-type").textContent = q.type==="tf" ? "○×問題" : "選択問題";
+  document.getElementById("q-text").textContent = q.q;
+
+  document.getElementById("choices").innerHTML = q.choices.map((c,i) =>
+    `<button class="choice-btn" id="choice-${i}" onclick="choose(${i})">
+      <span><span class="choice-prefix">${"ABCD"[i]}.</span>${c}</span>
+      <span class="choice-icon" id="icon-${i}"></span>
+    </button>`
+  ).join("");
+
+  document.getElementById("explanation").classList.remove("show");
+  document.getElementById("exp-body").textContent = "";
+  document.getElementById("next-btn").classList.remove("show");
+  document.getElementById("next-btn").textContent = quizIdx+1 < total ? "次の問題へ →" : "結果を確認";
+  quizSelected = null;
+}
+
+function choose(i) {
+  if (quizSelected !== null) return;
+  quizSelected = i;
+  const q = quizQuestions[quizIdx];
+  const isCorrect = i === q.answer;
+
+  // save progress
+  progress[q.id] = isCorrect;
+  saveProgress(progress);
+
+  // color choices
+  q.choices.forEach((_, idx) => {
+    const btn = document.getElementById("choice-"+idx);
+    const icon = document.getElementById("icon-"+idx);
+    if (idx === q.answer) { btn.classList.add("correct"); icon.textContent = "✓"; }
+    else if (idx === i && !isCorrect) { btn.classList.add("wrong"); icon.textContent = "✗"; }
+  });
+
+  // flash
+  showFlash(isCorrect);
+  setTimeout(() => {
+    hideFlash();
+    document.getElementById("exp-body").textContent = q.explanation;
+    document.getElementById("explanation").classList.add("show");
+    document.getElementById("next-btn").classList.add("show");
+    document.getElementById("quiz-scroll").scrollTop = 0;
+  }, 1200);
+}
+
+function nextQuestion() {
+  if (quizIdx + 1 < quizQuestions.length) {
+    quizIdx++;
+    renderQuiz();
+  } else {
+    goHome();
+  }
+}
+
+// ══════════════════════════════════════════
+//  FLASH
+// ══════════════════════════════════════════
+let flashRAF = null;
+function showFlash(isCorrect) {
+  const overlay = document.getElementById("flash-overlay");
+  const badge = document.getElementById("flash-badge");
+  const emoji = document.getElementById("flash-emoji");
+  const text = document.getElementById("flash-text");
+
+  emoji.textContent = isCorrect ? "✅" : "❌";
+  text.textContent = isCorrect ? "正解！" : "不正解…";
+  text.style.color = isCorrect ? "#86efac" : "#fca5a5";
+  badge.style.background = isCorrect ? "#14532d" : "#450a0a";
+  badge.style.borderColor = isCorrect ? "#22c55e" : "#ef4444";
+  badge.style.boxShadow = `0 0 60px ${isCorrect ? "#22c55ecc" : "#ef4444cc"}`;
+  overlay.style.background = isCorrect ? "rgba(0,40,15,0.82)" : "rgba(40,0,0,0.82)";
+
+  overlay.classList.add("show");
+
+  // JS animation: scale + opacity
+  let start = null;
+  badge.style.transform = "scale(0.4)";
+  overlay.style.opacity = "0";
+
+  if (flashRAF) cancelAnimationFrame(flashRAF);
+  function animate(ts) {
+    if (!start) start = ts;
+    const t = Math.min((ts - start) / 360, 1);
+    const c1 = 1.70158, c3 = c1 + 1;
+    const ease = t === 1 ? 1 : 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2);
+    badge.style.transform = `scale(${0.4 + 0.6 * ease})`;
+    overlay.style.opacity = String(Math.min(t * 2.5, 1));
+    if (t < 1) flashRAF = requestAnimationFrame(animate);
+  }
+  flashRAF = requestAnimationFrame(animate);
+}
+
+function hideFlash() {
+  if (flashRAF) cancelAnimationFrame(flashRAF);
+  document.getElementById("flash-overlay").classList.remove("show");
+}
+
+// ══════════════════════════════════════════
+//  TEXT
+// ══════════════════════════════════════════
+function startText(topicId) {
+  currentTopicId = topicId;
+  const topic = TOPICS.find(t => t.id === topicId);
+  document.getElementById("text-title").textContent = "📖 " + topic.label;
+  const sections = buildTextSections(topicId);
+  document.getElementById("text-scroll").innerHTML = sections.map(s => `
+    <div class="text-section">
+      <div class="text-heading">${s.heading}</div>
+      ${s.body ? `<div class="text-body">${s.body}</div>` : ""}
+      ${s.diagram || ""}
+    </div>`).join("");
+  showScreen("text");
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+renderHome();
+</script>
+</body>
+</html>
